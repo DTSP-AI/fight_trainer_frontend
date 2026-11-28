@@ -47,6 +47,23 @@ export async function getPublicPromotion(slug: string): Promise<PublicPromotion 
   }
 }
 
+/**
+ * The promotion the /seasonal-promo landing page shows: whichever one is live
+ * now (the backend picks; soonest deadline first). Null when nothing is live.
+ */
+export async function getCurrentSeasonalPromotion(): Promise<PublicPromotion | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/promotions/public/seasonal/current`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: PublicPromotion };
+    return json.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export interface PromotionCheckoutResult {
   checkout_url: string;
   redemption_id: string;
