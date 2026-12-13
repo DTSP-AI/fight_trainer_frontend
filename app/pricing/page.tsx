@@ -5,6 +5,7 @@ import { NavBar } from '@/components/marketing/nav-bar';
 import { Footer } from '@/components/marketing/footer';
 import { PaymentMethods } from '@/components/marketing/payment-methods';
 import { BRAND } from '@/lib/brand';
+import { SERVICE } from '@/lib/site-graph/content';
 import {
   getPublicPaymentMethods,
   getPublicPricingPackages,
@@ -23,32 +24,7 @@ export const metadata: Metadata = {
   description: `Private coaching tailored to your goals — packages with ${BRAND.name}.`,
 };
 
-const INCLUDED = [
-  'Personalized Training Plan',
-  'Technical Analysis & Corrections',
-  'Competition Preparation',
-  'Striking Development',
-  'Grappling Development',
-  'Fight IQ & Strategy',
-  'Accountability',
-  'Progress Tracking',
-];
-
-const WHO_ITS_FOR = [
-  'Complete Beginners',
-  'BJJ Practitioners',
-  'MMA Athletes',
-  'Amateur Competitors',
-  'Professional Fighters',
-  'Anyone seeking faster results through individualized coaching',
-];
-
-const POLICIES = [
-  'Monthly packages are prepaid and reserved in advance.',
-  '24-hour notice required for schedule changes.',
-  'Unused sessions do not roll over to the next month.',
-  'Non-refundable.',
-];
+const { included: INCLUDED, audience: WHO_ITS_FOR, policies: POLICIES } = SERVICE;
 
 function durationLabel(minutes: number): string {
   if (minutes === 60) return '1-Hour Private Coaching';

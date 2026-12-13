@@ -3,10 +3,10 @@
 # Hand-written intent lives in CLAUDE.md frontmatter; this file records what is on disk.
 schema: contract-graph/1
 project: fight-trainer-frontend
-inputs_hash: 1a95c7714dc92b81ac849a2c3317866c0d7099e015ebdc6d876e6e09faff086e
+inputs_hash: bf958c3e3fe379bd129736a4c4746d5d9c8f1d5dd86a44348db4357477b779cd
 counts:
   contracts: 5
-  source_files: 179
+  source_files: 188
   modules: 6
   problems: 0
   advisories: 0
@@ -86,7 +86,7 @@ modules:
 - path: app
   languages:
   - typescript
-  files: 59
+  files: 61
   imports: []
   external:
   - '@/components'
@@ -136,7 +136,7 @@ modules:
 - path: lib
   languages:
   - typescript
-  files: 33
+  files: 40
   imports: []
   external:
   - '@/lib'
@@ -154,6 +154,7 @@ modules:
   external: []
 files:
 - path: app/about/page.tsx
+- path: app/agent/[...doc]/route.ts
 - path: app/auth/callback/route.ts
 - path: app/auth/forgot/page.tsx
 - path: app/auth/layout.tsx
@@ -170,6 +171,7 @@ files:
 - path: app/layout.tsx
   imports:
   - app/globals.css
+- path: app/llms.txt/route.ts
 - path: app/manifest.ts
 - path: app/oauth/consent/page.tsx
 - path: app/oauth/layout.tsx
@@ -362,10 +364,34 @@ files:
 - path: lib/brand.ts
 - path: lib/payments.ts
 - path: lib/schedule-tones.ts
-- path: lib/site-graph/version.test.ts
+- path: lib/site-graph/content.ts
+- path: lib/site-graph/fixtures.ts
+- path: lib/site-graph/format.ts
+- path: lib/site-graph/graph.test.ts
   imports:
-  - lib/site-graph/version.ts
-- path: lib/site-graph/version.ts
+  - lib/site-graph/content.ts
+  - lib/site-graph/fixtures.ts
+  - lib/site-graph/graph.ts
+  - lib/site-graph/live.ts
+- path: lib/site-graph/graph.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/live.ts
+- path: lib/site-graph/live.ts
+  imports:
+  - lib/site-graph/format.ts
+- path: lib/site-graph/markdown.test.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/fixtures.ts
+  - lib/site-graph/graph.ts
+  - lib/site-graph/live.ts
+  - lib/site-graph/markdown.ts
+- path: lib/site-graph/markdown.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/graph.ts
+- path: lib/site-graph/respond.ts
 - path: lib/supabase/client.ts
 - path: lib/supabase/server.ts
 - path: lib/types.ts
