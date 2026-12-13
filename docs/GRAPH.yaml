@@ -3,9 +3,9 @@
 # Hand-written intent lives in CLAUDE.md frontmatter; this file records what is on disk.
 schema: contract-graph/1
 project: fight-trainer-frontend
-inputs_hash: 3e4209dd1d7241a9ab2be9604ec7ed66b86d5307639655e4ea71f15569bcccd5
+inputs_hash: 68e8d7f19cc2e8b3b5211e902f205153714d41f42b46b31ac11097b10c1df9d2
 counts:
-  contracts: 6
+  contracts: 7
   source_files: 201
   modules: 7
   problems: 0
@@ -58,7 +58,19 @@ contracts:
     target: docs/agent-surface/SPEC.md
   referenced_by:
   - CLAUDE.md
+  - docs/agent-surface/HANDOFF.md
   - docs/agent-surface/SPEC.md
+- path: docs/agent-surface/HANDOFF.md
+  kind: doc
+  status: released
+  graph: true
+  edges:
+  - type: references
+    target: docs/agent-surface/ARCHITECTURE.md
+  - type: references
+    target: docs/agent-surface/REVIEW.md
+  - type: references
+    target: docs/agent-surface/SPEC.md
 - path: docs/agent-surface/REVIEW.md
   kind: doc
   status: closed
@@ -66,6 +78,8 @@ contracts:
   edges:
   - type: references
     target: docs/agent-surface/SPEC.md
+  referenced_by:
+  - docs/agent-surface/HANDOFF.md
 - path: docs/agent-surface/SPEC.md
   kind: doc
   status: ratified
@@ -76,6 +90,7 @@ contracts:
   referenced_by:
   - CLAUDE.md
   - docs/agent-surface/ARCHITECTURE.md
+  - docs/agent-surface/HANDOFF.md
   - docs/agent-surface/REVIEW.md
 modules:
 - path: .
