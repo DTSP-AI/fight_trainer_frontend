@@ -20,7 +20,6 @@ jobs:
       - name: install
         run: |
           (cd . && pnpm install --frozen-lockfile)
-          (cd .next && pnpm install --frozen-lockfile)
       - name: typecheck
         run: pnpm run typecheck
       - name: lint
