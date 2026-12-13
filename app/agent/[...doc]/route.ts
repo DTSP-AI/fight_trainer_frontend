@@ -1,7 +1,7 @@
 import { buildGraph } from '@/lib/site-graph/graph';
 import { loadLiveFacts, loadLiveFactsForPromotion } from '@/lib/site-graph/live';
-import { renderDocument } from '@/lib/site-graph/markdown';
-import { agentHeaders, notFound } from '@/lib/site-graph/respond';
+import { isKnownDocument, promotionDocumentSlug, renderDocument } from '@/lib/site-graph/markdown';
+import { agentHeaders, notFound, unavailable } from '@/lib/site-graph/respond';
 
 /**
  * /agent/* — the public pages as Markdown, and the site graph as JSON.
@@ -15,8 +15,6 @@ import { agentHeaders, notFound } from '@/lib/site-graph/respond';
  */
 export const dynamic = 'force-dynamic';
 
-const PROMO_DOC = /^promo\/([^/]+)\.md$/;
-
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ doc: string[] }> },
@@ -24,16 +22,21 @@ export async function GET(
   const doc = (await params).doc.join('/');
 
   if (doc === 'graph.json') {
-    const graph = buildGraph(await loadLiveFacts());
-    return new Response(`${JSON.stringify(graph, null, 2)}\n`, {
+    const live = await loadLiveFacts();
+    if (!live.available) return unavailable();
+    return new Response(`${JSON.stringify(buildGraph(live), null, 2)}\n`, {
       headers: agentHeaders('application/json; charset=utf-8'),
     });
   }
 
+  // Unknown names cost nothing: no backend call is made for them.
+  if (!isKnownDocument(doc)) return notFound();
+
   // A promotion document is checked against that promotion, not against the
   // one the home page happens to be showing.
-  const slug = PROMO_DOC.exec(doc)?.[1];
+  const slug = promotionDocumentSlug(doc);
   const live = slug ? await loadLiveFactsForPromotion(slug) : await loadLiveFacts();
+  if (!live.available) return unavailable();
   const rendered = renderDocument(buildGraph(live), doc);
   if (!rendered) return notFound();
   return new Response(rendered.body, {

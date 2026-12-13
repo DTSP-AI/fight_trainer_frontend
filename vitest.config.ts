@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Matches the storage host in lib/site-graph/fixtures.ts.
+    env: { NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefgh.supabase.co' },
     include: ['lib/**/*.test.ts'],
   },
 });

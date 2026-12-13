@@ -1,5 +1,5 @@
 import { getPublicPromotion } from '@/lib/api/promotions';
-import { storedImageUrl } from '@/lib/site-graph/image';
+import { isRelayableImageType, storedImageUrl } from '@/lib/site-graph/image';
 import { isSafeSlug } from '@/lib/site-graph/live';
 import { notFound } from '@/lib/site-graph/respond';
 
@@ -28,12 +28,16 @@ export async function GET(
 
   let upstream: Response;
   try {
-    upstream = await fetch(source, { cache: 'no-store', redirect: 'error' });
+    upstream = await fetch(source, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+    });
   } catch {
     return notFound();
   }
   const type = upstream.headers.get('content-type') ?? '';
-  if (!upstream.ok || !upstream.body || !type.startsWith('image/')) return notFound();
+  if (!upstream.ok || !upstream.body || !isRelayableImageType(type)) return notFound();
 
   return new Response(upstream.body, {
     headers: {
@@ -41,6 +45,7 @@ export async function GET(
       'Cache-Control': 'no-store',
       'Access-Control-Allow-Origin': '*',
       'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

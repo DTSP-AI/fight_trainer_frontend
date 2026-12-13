@@ -3,14 +3,14 @@ import { PRESENTATION_NOTE, SITE_ORIGIN } from './content';
 import { LIVE_PROMO, NOW, PACKAGES } from './fixtures';
 import { buildGraph } from './graph';
 import { toPackageFacts, toPromotionFact } from './live';
-import { renderDocument, renderLlmsTxt } from './markdown';
+import { inline, isKnownDocument, renderDocument, renderLlmsTxt } from './markdown';
 
 const withPromo = buildGraph(
-  { packages: toPackageFacts(PACKAGES), promotion: toPromotionFact(LIVE_PROMO) },
+  { packages: toPackageFacts(PACKAGES), promotion: toPromotionFact(LIVE_PROMO), available: true },
   NOW,
 );
-const withoutPromo = buildGraph({ packages: toPackageFacts(PACKAGES), promotion: null }, NOW);
-const noPackages = buildGraph({ packages: [], promotion: null }, NOW);
+const withoutPromo = buildGraph({ packages: toPackageFacts(PACKAGES), promotion: null, available: true }, NOW);
+const noPackages = buildGraph({ packages: [], promotion: null, available: true }, NOW);
 
 const ALL_DOCS = ['home.md', 'about.md', 'pricing.md', 'promo/winter-special.md'];
 
@@ -108,5 +108,50 @@ describe('presentation hints stay a preference', () => {
   it('publishes nothing private in any document', () => {
     expect(everything).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
     expect(everything).not.toMatch(/supabase|storage\/v1|venmo|zelle/i);
+  });
+});
+
+describe('coach-written text cannot reshape a document', () => {
+  const hostile = buildGraph(
+    {
+      packages: toPackageFacts([{ ...PACKAGES[0]!, name: 'Weekly | free\n# Heading' }]),
+      promotion: toPromotionFact({
+        ...LIVE_PROMO,
+        title: 'Special](https://evil.example)\n## Injected heading\n[x',
+        service_name: 'Coaching\n> quote | cell',
+      }),
+      available: true,
+    },
+    NOW,
+  );
+  const docs = [
+    renderLlmsTxt(hostile),
+    ...ALL_DOCS.map((d) => renderDocument(hostile, d)?.body ?? ''),
+  ].join('\n');
+
+  it('adds no heading, link or table cell', () => {
+    expect(docs).not.toMatch(/^## Injected heading/m);
+    expect(docs).not.toMatch(/^# Heading/m);
+    expect(docs).not.toContain('](https://evil.example)');
+    expect(docs.match(/^\| Weekly.*$/m)?.[0].split(' | ')).toHaveLength(4);
+  });
+
+  it('inline() flattens whitespace and escapes Markdown structure', () => {
+    expect(inline('a\n\nb')).toBe('a b');
+    expect(inline('[x](y) | z')).toBe('\\[x\\]\\(y\\) \\| z');
+    expect(inline('# not a heading')).toBe('\\# not a heading');
+    expect(inline('> not a quote')).toBe('\\> not a quote');
+    expect(inline('Plain — text, $560.00')).toBe('Plain — text, $560.00');
+  });
+});
+
+describe('document names', () => {
+  it('knows only the published documents', () => {
+    for (const doc of ['home.md', 'about.md', 'pricing.md', 'promo/winter-special.md']) {
+      expect(isKnownDocument(doc)).toBe(true);
+    }
+    for (const doc of ['trainer.md', 'promo/.md', 'promo/UPPER.md', '../x.md', 'home', '', 'promo/a/b.md']) {
+      expect(isKnownDocument(doc)).toBe(false);
+    }
   });
 });

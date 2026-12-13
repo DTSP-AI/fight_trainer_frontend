@@ -19,3 +19,11 @@ export function notFound(): Response {
     headers: agentHeaders('text/plain; charset=utf-8'),
   });
 }
+
+/** The backend could not be asked, so nothing can be stated as fact. */
+export function unavailable(): Response {
+  return new Response('Temporarily unavailable\n', {
+    status: 503,
+    headers: { ...agentHeaders('text/plain; charset=utf-8'), 'Retry-After': '120' },
+  });
+}

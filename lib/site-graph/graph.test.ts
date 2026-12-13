@@ -10,6 +10,7 @@ import { toPackageFacts, toPromotionFact } from './live';
 const live = () => ({
   packages: toPackageFacts(PACKAGES),
   promotion: toPromotionFact(LIVE_PROMO),
+  available: true,
 });
 
 describe('promotion eligibility', () => {
@@ -21,6 +22,17 @@ describe('promotion eligibility', () => {
     // 'unavailable' is what the backend reports for paused, ended, not yet
     // started and past-deadline promotions.
     expect(toPromotionFact({ ...LIVE_PROMO, status })).toBeNull();
+  });
+
+  it('publishes an image only when the image route would serve it', () => {
+    expect(toPromotionFact(LIVE_PROMO)?.has_image).toBe(true);
+    expect(toPromotionFact({ ...LIVE_PROMO, image_url: 'https://evil.example/x.png' })?.has_image).toBe(false);
+    expect(toPromotionFact({ ...LIVE_PROMO, image_url: null })?.has_image).toBe(false);
+  });
+
+  it('survives a deadline or zone it cannot format', () => {
+    expect(toPromotionFact({ ...LIVE_PROMO, timezone: 'Not/AZone' })?.deadline).toBeNull();
+    expect(toPromotionFact({ ...LIVE_PROMO, ends_at: 'garbage' })?.deadline).toBeNull();
   });
 
   it('does not publish a missing promotion or an unsafe slug', () => {
@@ -56,7 +68,7 @@ describe('graph', () => {
   });
 
   it('drops the promotion node and its edges when nothing is live', () => {
-    const g = buildGraph({ ...live(), promotion: null }, NOW);
+    const g = buildGraph({ ...live(), promotion: null, available: true }, NOW);
     const text = JSON.stringify(g);
     expect(text).not.toContain('promotion:');
     expect(text).not.toContain('winter-special');
@@ -110,17 +122,18 @@ describe('brand (manifest gate M4)', () => {
   it('no agent-surface source file spells a brand name', () => {
     const files = [
       ...readdirSync(__dirname).map((f) => join(__dirname, f)),
-      ...['llms.txt/route.ts', 'agent/[...doc]/route.ts', 'robots.ts', 'sitemap.ts'].map((f) =>
-        join(__dirname, '../../app', f),
-      ),
+      ...[
+        'llms.txt/route.ts',
+        'agent/[...doc]/route.ts',
+        'agent/preview.png/route.tsx',
+        'promo/[slug]/image/route.ts',
+        'robots.ts',
+        'sitemap.ts',
+      ].map((f) => join(__dirname, '../../app', f)),
+      join(__dirname, '../../components/common/json-ld.tsx'),
     ].filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts'));
     for (const file of files) {
-      let source: string;
-      try {
-        source = readFileSync(file, 'utf8');
-      } catch {
-        continue; // route not built yet
-      }
+      const source = readFileSync(file, 'utf8');
       expect(source, file).not.toMatch(/fight\s?coach\s?hq|fight[\s-]?trainer\.app|sensei/i);
     }
   });

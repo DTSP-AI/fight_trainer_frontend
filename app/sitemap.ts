@@ -7,5 +7,9 @@ import { loadLiveFacts } from '@/lib/site-graph/live';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  return sitemapEntries(buildGraph(await loadLiveFacts()));
+  const live = await loadLiveFacts();
+  // An error here is a 5xx, which crawlers retry; a sitemap missing a live
+  // promotion would be read as the truth.
+  if (!live.available) throw new Error('sitemap: backend unavailable');
+  return sitemapEntries(buildGraph(live));
 }

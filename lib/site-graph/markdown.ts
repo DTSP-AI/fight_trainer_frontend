@@ -20,6 +20,19 @@ export interface RenderedDocument {
   canonical: string;
 }
 
+/**
+ * Text that came from the backend (a coach typed it), made safe to print on
+ * one Markdown line: whitespace is flattened and the characters that could
+ * start a link, a table cell, a heading or a quote are escaped.
+ */
+export function inline(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[\\[\]()|]/g, '\\$&')
+    .replace(/^[#>]/, '\\$&');
+}
+
 function visualBlock(node: GraphNode): string {
   return [
     '## Visual presentation',
@@ -27,8 +40,8 @@ function visualBlock(node: GraphNode): string {
     'If a visual helps answer the user’s question, this page’s preferred preview is:',
     '',
     `- Image: ${node.visual.image}`,
-    `- Alt text: ${node.visual.alt}`,
-    `- Factual caption: ${node.visual.caption}`,
+    `- Alt text: ${inline(node.visual.alt)}`,
+    `- Factual caption: ${inline(node.visual.caption)}`,
     `- Destination: ${node.visual.destination}`,
     '',
     PRESENTATION_NOTE,
@@ -65,7 +78,7 @@ function currentSpecial(promo: PromotionNode | undefined): string | null {
   return [
     '## Current special',
     '',
-    `[${promo.name}](${promo.url}): ${promo.summary}`,
+    `[${inline(promo.name)}](${promo.url}): ${promo.summary}`,
     `Details for assistants: ${promo.markdown_url}`,
   ].join('\n');
 }
@@ -84,7 +97,7 @@ function packagesTable(service: ServiceNode): string {
       p.price_unit === 'per month'
         ? `${p.price} per month (${p.per_session} per session)`
         : `${p.price} per session`;
-    return `| ${p.name} | ${p.session_minutes} min | ${sessions} | ${price} |`;
+    return `| ${inline(p.name)} | ${p.session_minutes} min | ${sessions} | ${price} |`;
   });
   return ['| Package | Session length | Sessions | Price |', '|---|---|---|---|', ...rows].join('\n');
 }
@@ -156,7 +169,7 @@ function promotionDocument(graph: SiteGraph, business: BusinessNode, promo: Prom
   const o = promo.offer;
   const length = o.session_minutes ? ` × ${o.session_minutes} minutes` : '';
   const offer = [
-    `- Package: ${o.total_sessions} private coaching sessions${length}${o.service_name ? ` (${o.service_name})` : ''}`,
+    `- Package: ${o.total_sessions} private coaching sessions${length}${o.service_name ? ` (${inline(o.service_name)})` : ''}`,
     `- Price: ${o.total_price} for the package (${o.per_session_is_approximate ? 'about ' : ''}${o.per_session} per session)`,
     o.regular_value && o.savings ? `- Regular value: ${o.regular_value}, a saving of ${o.savings}` : null,
     o.deadline ? `- On sale until: ${o.deadline}` : '- On sale until: no end date published',
@@ -165,7 +178,7 @@ function promotionDocument(graph: SiteGraph, business: BusinessNode, promo: Prom
   ].filter((l): l is string => l !== null);
   const pricing = pageNode(graph, 'pricing');
   const body = join([
-    header(promo.name, promo.summary, promo.url, graph, business),
+    header(inline(promo.name), promo.summary, promo.url, graph, business),
     ['## Offer', '', ...offer].join('\n'),
     o.details
       ? ['## Details from the coach', '', ...o.details.split(/\r\n|\r|\n/).map((l) => `> ${l}`.trimEnd())].join('\n')
@@ -185,6 +198,17 @@ function promotionDocument(graph: SiteGraph, business: BusinessNode, promo: Prom
 }
 
 const PROMO_DOC = /^promo\/([a-z0-9][a-z0-9-]{0,59})\.md$/;
+const PAGE_DOCS = new Set(['home.md', 'about.md', 'pricing.md']);
+
+/** The slug a promotion document name carries, or null when it is not one. */
+export function promotionDocumentSlug(doc: string): string | null {
+  return PROMO_DOC.exec(doc)?.[1] ?? null;
+}
+
+/** True for names that can exist. Checked before any backend call is made. */
+export function isKnownDocument(doc: string): boolean {
+  return PAGE_DOCS.has(doc) || promotionDocumentSlug(doc) !== null;
+}
 
 /** `doc` is the path under /agent/, e.g. "pricing.md" or "promo/<slug>.md". */
 export function renderDocument(graph: SiteGraph, doc: string): RenderedDocument | null {
@@ -194,7 +218,7 @@ export function renderDocument(graph: SiteGraph, doc: string): RenderedDocument 
   if (doc === 'home.md') return homeDocument(graph, business, service);
   if (doc === 'about.md') return aboutDocument(graph, business, service);
   if (doc === 'pricing.md') return pricingDocument(graph, business, service);
-  const slug = PROMO_DOC.exec(doc)?.[1];
+  const slug = promotionDocumentSlug(doc);
   if (slug) {
     const promo = findNode(graph, 'Promotion');
     if (promo && promo.offer.slug === slug) return promotionDocument(graph, business, promo);
@@ -213,7 +237,7 @@ export function renderLlmsTxt(graph: SiteGraph): string {
     'Each link below is a Markdown version of a public page, generated from the live site on request. ' +
       'Prices and offers in them are current at the time of the request.',
     ['## Pages', '', ...pages.map((p) => `- [${p.name}](${p.markdown_url}): ${p.summary}`)].join('\n'),
-    promo ? ['## On sale now', '', `- [${promo.name}](${promo.markdown_url}): ${promo.summary}`].join('\n') : null,
+    promo ? ['## On sale now', '', `- [${inline(promo.name)}](${promo.markdown_url}): ${promo.summary}`].join('\n') : null,
     [
       '## Machine-readable',
       '',

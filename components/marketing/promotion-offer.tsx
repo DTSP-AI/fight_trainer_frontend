@@ -2,6 +2,8 @@ import { BRAND } from '@/lib/brand';
 import type { PublicPromotion } from '@/lib/api/promotions';
 import { PromotionCheckout } from '@/app/promo/[slug]/promotion-checkout';
 import { fmtCents, fmtDeadline } from '@/lib/site-graph/format';
+import { promotionImagePath } from '@/lib/site-graph/graph';
+import { toPromotionFact } from '@/lib/site-graph/live';
 
 /**
  * One promotion, as a buyer sees it: graphic, price, terms and the checkout
@@ -82,13 +84,17 @@ export function PromotionOffer({
       ? { regular: promo.regular_value_cents, saved: promo.savings_cents }
       : null;
 
+  // The graphic is served by this site's image route, and only while the
+  // promotion is live: the storage URL carries a tenant id and is never printed.
+  const imageSrc = toPromotionFact(promo)?.has_image ? promotionImagePath(promo.slug) : null;
+
   return (
     <div className="grid gap-10 md:grid-cols-2 md:items-start">
       <div>
-        {promo.image_url ? (
+        {imageSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- coach-supplied graphic in Storage
           <img
-            src={promo.image_url}
+            src={imageSrc}
             alt={promo.title}
             className="w-full rounded-lg border border-border object-cover"
           />

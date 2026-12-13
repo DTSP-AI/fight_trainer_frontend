@@ -1,7 +1,7 @@
 import { buildGraph } from '@/lib/site-graph/graph';
 import { loadLiveFacts } from '@/lib/site-graph/live';
 import { renderLlmsTxt } from '@/lib/site-graph/markdown';
-import { agentHeaders } from '@/lib/site-graph/respond';
+import { agentHeaders, unavailable } from '@/lib/site-graph/respond';
 
 /**
  * /llms.txt — a short index of the site's Markdown documents for assistants.
@@ -11,8 +11,9 @@ import { agentHeaders } from '@/lib/site-graph/respond';
 export const dynamic = 'force-dynamic';
 
 export async function GET(): Promise<Response> {
-  const graph = buildGraph(await loadLiveFacts());
-  return new Response(renderLlmsTxt(graph), {
+  const live = await loadLiveFacts();
+  if (!live.available) return unavailable();
+  return new Response(renderLlmsTxt(buildGraph(live)), {
     headers: agentHeaders('text/plain; charset=utf-8'),
   });
 }

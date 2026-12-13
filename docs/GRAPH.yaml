@@ -3,11 +3,11 @@
 # Hand-written intent lives in CLAUDE.md frontmatter; this file records what is on disk.
 schema: contract-graph/1
 project: fight-trainer-frontend
-inputs_hash: 1b8bac5780beb38406bd88647ac4999b21d68bc5df363f3042db277b1cbee68c
+inputs_hash: 3e4209dd1d7241a9ab2be9604ec7ed66b86d5307639655e4ea71f15569bcccd5
 counts:
-  contracts: 5
-  source_files: 200
-  modules: 6
+  contracts: 6
+  source_files: 201
+  modules: 7
   problems: 0
   advisories: 0
 problems: []
@@ -59,6 +59,13 @@ contracts:
   referenced_by:
   - CLAUDE.md
   - docs/agent-surface/SPEC.md
+- path: docs/agent-surface/REVIEW.md
+  kind: doc
+  status: closed
+  graph: true
+  edges:
+  - type: references
+    target: docs/agent-surface/SPEC.md
 - path: docs/agent-surface/SPEC.md
   kind: doc
   status: ratified
@@ -69,6 +76,7 @@ contracts:
   referenced_by:
   - CLAUDE.md
   - docs/agent-surface/ARCHITECTURE.md
+  - docs/agent-surface/REVIEW.md
 modules:
 - path: .
   languages:
@@ -149,6 +157,12 @@ modules:
 - path: public
   languages:
   - javascript
+  files: 1
+  imports: []
+  external: []
+- path: scripts
+  languages:
+  - python
   files: 1
   imports: []
   external: []
@@ -406,6 +420,7 @@ files:
 - path: lib/site-graph/live.ts
   imports:
   - lib/site-graph/format.ts
+  - lib/site-graph/image.ts
 - path: lib/site-graph/markdown.test.ts
   imports:
   - lib/site-graph/content.ts
@@ -440,5 +455,6 @@ files:
 - path: playwright.config.ts
 - path: postcss.config.js
 - path: public/sw.js
+- path: scripts/agent-surface-smoke.py
 - path: tailwind.config.ts
 - path: vitest.config.ts

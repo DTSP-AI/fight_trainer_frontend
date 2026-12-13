@@ -35,7 +35,7 @@ describe('robots policy', () => {
 
 describe('sitemap', () => {
   it('lists the public pages and the live promotion', () => {
-    const urls = sitemapEntries(buildGraph({ packages, promotion: toPromotionFact(LIVE_PROMO) }, NOW)).map((e) => e.url);
+    const urls = sitemapEntries(buildGraph({ packages, promotion: toPromotionFact(LIVE_PROMO), available: true }, NOW)).map((e) => e.url);
     expect(urls).toEqual([
       `${SITE_ORIGIN}/`,
       `${SITE_ORIGIN}/about`,
@@ -45,13 +45,13 @@ describe('sitemap', () => {
   });
 
   it('lists no promotion when none is live', () => {
-    const urls = sitemapEntries(buildGraph({ packages, promotion: null }, NOW)).map((e) => e.url);
+    const urls = sitemapEntries(buildGraph({ packages, promotion: null, available: true }, NOW)).map((e) => e.url);
     expect(urls.join('\n')).not.toContain('/promo/');
     expect(urls).toHaveLength(3);
   });
 
   it('lists nothing private', () => {
-    const urls = sitemapEntries(buildGraph({ packages, promotion: toPromotionFact(LIVE_PROMO) }, NOW)).map((e) => e.url);
+    const urls = sitemapEntries(buildGraph({ packages, promotion: toPromotionFact(LIVE_PROMO), available: true }, NOW)).map((e) => e.url);
     for (const url of urls) {
       for (const prefix of PRIVATE_PREFIXES) expect(url.startsWith(`${SITE_ORIGIN}${prefix}`)).toBe(false);
     }

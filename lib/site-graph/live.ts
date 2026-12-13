@@ -6,13 +6,14 @@
  * The reduction is the privacy boundary: no row id, no storage URL and no
  * payment handle leaves this module.
  */
-import { getPublicPricingPackages, type PublicPricingPackage } from '@/lib/api/pricing';
+import { fetchPublicPricingPackages, type PublicPricingPackage } from '@/lib/api/pricing';
 import {
-  getCurrentSeasonalPromotion,
-  getPublicPromotion,
+  lookupCurrentSeasonalPromotion,
+  lookupPublicPromotion,
   type PublicPromotion,
 } from '@/lib/api/promotions';
 import { centsToDecimal, fmtCents, fmtDeadline } from './format';
+import { storedImageUrl } from './image';
 
 export interface PackageFact {
   name: string;
@@ -51,6 +52,11 @@ export interface PromotionFact {
 export interface LiveFacts {
   packages: PackageFact[];
   promotion: PromotionFact | null;
+  /**
+   * False when the backend could not be asked. Empty packages and a null
+   * promotion then mean "unknown", and nothing may be published as fact.
+   */
+  available: boolean;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
@@ -85,7 +91,20 @@ export function toPackageFacts(packages: PublicPricingPackage[]): PackageFact[] 
  * The backend decides "live" (status, window, sold out); anything else is not
  * published, and neither is a slug that could not safely appear in a URL.
  */
-export function toPromotionFact(promo: PublicPromotion | null): PromotionFact | null {
+/** Null when there is no deadline or it cannot be formatted (bad date or zone). */
+function deadlineText(promo: PublicPromotion): string | null {
+  if (!promo.ends_at) return null;
+  try {
+    return fmtDeadline(promo.ends_at, promo.timezone);
+  } catch {
+    return null;
+  }
+}
+
+export function toPromotionFact(
+  promo: PublicPromotion | null,
+  storageOrigin: string | undefined = process.env.NEXT_PUBLIC_SUPABASE_URL,
+): PromotionFact | null {
   if (!promo || promo.status !== 'live' || !isSafeSlug(promo.slug)) return null;
   const hasSavings =
     promo.savings_cents != null && promo.regular_value_cents != null && promo.savings_cents > 0;
@@ -103,27 +122,36 @@ export function toPromotionFact(promo: PublicPromotion | null): PromotionFact | 
     regular_value: hasSavings ? fmtCents(promo.regular_value_cents as number) : null,
     savings: hasSavings ? fmtCents(promo.savings_cents as number) : null,
     ends_at: promo.ends_at ?? null,
-    deadline: promo.ends_at ? fmtDeadline(promo.ends_at, promo.timezone) : null,
+    deadline: deadlineText(promo),
     per_customer_limit: promo.per_customer_limit ?? null,
-    has_image: Boolean(promo.image_url),
+    // True only when the image route would actually serve it.
+    has_image: storedImageUrl(promo.image_url, storageOrigin) !== null,
   };
 }
 
 /** Packages plus the promotion the site itself is showing right now. */
 export async function loadLiveFacts(): Promise<LiveFacts> {
-  const [packages, promo] = await Promise.all([
-    getPublicPricingPackages(),
-    getCurrentSeasonalPromotion(),
+  const [packages, found] = await Promise.all([
+    fetchPublicPricingPackages(),
+    lookupCurrentSeasonalPromotion(),
   ]);
-  return { packages: toPackageFacts(packages), promotion: toPromotionFact(promo) };
+  return {
+    packages: toPackageFacts(packages ?? []),
+    promotion: found.ok ? toPromotionFact(found.promotion) : null,
+    available: packages !== null && found.ok,
+  };
 }
 
-/** Packages plus one named promotion, published only while it is live. */
+/**
+ * One named promotion, published only while it is live. Packages are not
+ * loaded: the promotion document does not print them.
+ */
 export async function loadLiveFactsForPromotion(slug: string): Promise<LiveFacts> {
-  if (!isSafeSlug(slug)) return { packages: [], promotion: null };
-  const [packages, promo] = await Promise.all([
-    getPublicPricingPackages(),
-    getPublicPromotion(slug),
-  ]);
-  return { packages: toPackageFacts(packages), promotion: toPromotionFact(promo) };
+  if (!isSafeSlug(slug)) return { packages: [], promotion: null, available: true };
+  const found = await lookupPublicPromotion(slug);
+  return {
+    packages: [],
+    promotion: found.ok ? toPromotionFact(found.promotion) : null,
+    available: found.ok,
+  };
 }
