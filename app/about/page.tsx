@@ -1,16 +1,18 @@
 import type { Metadata } from 'next';
 import { NavBar } from '@/components/marketing/nav-bar';
 import { Footer } from '@/components/marketing/footer';
+import { JsonLd } from '@/components/common/json-ld';
 import { BRAND } from '@/lib/brand';
+import { APPROACH_STEPS } from '@/lib/site-graph/content';
+import { aboutJsonLd } from '@/lib/site-graph/jsonld';
+import { pageMetadata } from '@/lib/site-graph/metadata';
 
-export const metadata: Metadata = {
-  title: 'How it works',
-  description: `How private coaching with ${BRAND.name} turns each session into progress.`,
-};
+export const metadata: Metadata = pageMetadata('about');
 
 export default function AboutPage() {
   return (
     <>
+      <JsonLd data={aboutJsonLd()} />
       <NavBar />
       <main className="mx-auto max-w-3xl px-4 py-16 md:px-8 md:py-24">
         <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">
@@ -31,26 +33,11 @@ export default function AboutPage() {
           </p>
           <p className="text-foreground">How a session becomes progress:</p>
           <ol className="list-decimal space-y-3 pl-6">
-            <li>
-              <span className="text-foreground">You train.</span> Drill the
-              technique with your coach, live on the mat.
-            </li>
-            <li>
-              <span className="text-foreground">It gets logged.</span> What you
-              drilled, how it went, and the cue your coach wants you to carry
-              forward — recorded, not remembered.
-            </li>
-            <li>
-              <span className="text-foreground">You understand it.</span> AI
-              finds the same technique in real fights and breaks down how the
-              best apply it, personalized to your training history.
-            </li>
-            <li>
-              <span className="text-foreground">You improve.</span> Your plan
-              adjusts as you progress, your history shows how far you&apos;ve
-              come, and your coach sees when you drift — so you stay on track
-              instead of fading out.
-            </li>
+            {APPROACH_STEPS.map((step) => (
+              <li key={step.title}>
+                <span className="text-foreground">{step.title}</span> {step.body}
+              </li>
+            ))}
           </ol>
         </div>
       </main>

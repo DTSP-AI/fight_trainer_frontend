@@ -2,19 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/common/error-boundary';
 import { SwRegister } from '@/components/common/sw-register';
-import { BRAND } from '@/lib/brand';
+import { rootMetadata } from '@/lib/site-graph/metadata';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: {
-    default: BRAND.name,
-    template: `%s · ${BRAND.name}`,
-  },
-  description: BRAND.tagline,
-  applicationName: BRAND.name,
-  authors: [{ name: BRAND.name }],
-  manifest: '/manifest.webmanifest',
-};
+export const metadata: Metadata = rootMetadata();
 
 export const viewport: Viewport = {
   width: 'device-width',

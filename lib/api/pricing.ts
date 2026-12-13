@@ -21,21 +21,28 @@ export interface PublicPricingPackage {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
-export async function getPublicPricingPackages(): Promise<
-  PublicPricingPackage[]
+/** The packages, or null when the backend could not be asked. */
+export async function fetchPublicPricingPackages(): Promise<
+  PublicPricingPackage[] | null
 > {
   try {
     const res = await fetch(`${API_BASE}/api/pricing/packages`, {
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const json = (await res.json()) as { data?: PublicPricingPackage[] };
     return json.data ?? [];
   } catch {
-    // Backend unreachable (e.g. not yet deployed) → render an empty page
-    // gracefully rather than crashing the marketing route.
-    return [];
+    return null;
   }
+}
+
+export async function getPublicPricingPackages(): Promise<
+  PublicPricingPackage[]
+> {
+  // Backend unreachable (e.g. not yet deployed) → render an empty page
+  // gracefully rather than crashing the marketing route.
+  return (await fetchPublicPricingPackages()) ?? [];
 }
 
 /**

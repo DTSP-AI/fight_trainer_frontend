@@ -34,34 +34,47 @@ export interface PublicPromotion {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
-export async function getPublicPromotion(slug: string): Promise<PublicPromotion | null> {
+/**
+ * One public read. `ok: false` means the backend could not be asked, which is
+ * different from `promotion: null` (it answered: there is none).
+ */
+export type PromotionLookup =
+  | { ok: true; promotion: PublicPromotion | null }
+  | { ok: false };
+
+async function lookup(path: string): Promise<PromotionLookup> {
   try {
-    const res = await fetch(`${API_BASE}/api/promotions/public/${encodeURIComponent(slug)}`, {
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
+    const res = await fetch(`${API_BASE}${path}`, { cache: 'no-store' });
+    if (res.status === 404) return { ok: true, promotion: null };
+    if (!res.ok) return { ok: false };
     const json = (await res.json()) as { data?: PublicPromotion };
-    return json.data ?? null;
+    return { ok: true, promotion: json.data ?? null };
   } catch {
-    return null;
+    return { ok: false };
   }
+}
+
+export function lookupPublicPromotion(slug: string): Promise<PromotionLookup> {
+  return lookup(`/api/promotions/public/${encodeURIComponent(slug)}`);
 }
 
 /**
  * The promotion the /seasonal-promo landing page shows: whichever one is live
- * now (the backend picks; soonest deadline first). Null when nothing is live.
+ * now (the backend picks; soonest deadline first).
  */
+export function lookupCurrentSeasonalPromotion(): Promise<PromotionLookup> {
+  return lookup('/api/promotions/public/seasonal/current');
+}
+
+export async function getPublicPromotion(slug: string): Promise<PublicPromotion | null> {
+  const found = await lookupPublicPromotion(slug);
+  return found.ok ? found.promotion : null;
+}
+
+/** Null when nothing is live, or when the backend could not be asked. */
 export async function getCurrentSeasonalPromotion(): Promise<PublicPromotion | null> {
-  try {
-    const res = await fetch(`${API_BASE}/api/promotions/public/seasonal/current`, {
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: PublicPromotion };
-    return json.data ?? null;
-  } catch {
-    return null;
-  }
+  const found = await lookupCurrentSeasonalPromotion();
+  return found.ok ? found.promotion : null;
 }
 
 export interface PromotionCheckoutResult {

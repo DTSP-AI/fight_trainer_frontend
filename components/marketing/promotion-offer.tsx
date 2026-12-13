@@ -1,6 +1,9 @@
 import { BRAND } from '@/lib/brand';
 import type { PublicPromotion } from '@/lib/api/promotions';
 import { PromotionCheckout } from '@/app/promo/[slug]/promotion-checkout';
+import { fmtCents, fmtDeadline } from '@/lib/site-graph/format';
+import { promotionImagePath } from '@/lib/site-graph/graph';
+import { toPromotionFact } from '@/lib/site-graph/live';
 
 /**
  * One promotion, as a buyer sees it: graphic, price, terms and the checkout
@@ -8,21 +11,63 @@ import { PromotionCheckout } from '@/app/promo/[slug]/promotion-checkout';
  * (whichever promotion is live now), so the two can never drift apart.
  */
 
-export function fmtCents(cents: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+export { fmtCents };
+
+/**
+ * A coach-written description, split into blocks. Lines starting with "•" or
+ * "- " become list items; a blank line ends a paragraph; other line breaks are
+ * kept inside the paragraph. A one-line legacy description is one paragraph.
+ */
+export type DescriptionBlock =
+  | { kind: 'paragraph'; lines: string[] }
+  | { kind: 'list'; items: string[] };
+
+const BULLET = /^\s*(?:•|-(?=\s|$))\s*/;
+
+export function parseDescription(text: string): DescriptionBlock[] {
+  const blocks: DescriptionBlock[] = [];
+  for (const raw of text.split(/\r\n|\r|\n/)) {
+    const line = raw.trimEnd();
+    const last = blocks[blocks.length - 1];
+    if (!line.trim()) {
+      blocks.push({ kind: 'paragraph', lines: [] }); // break marker, dropped below
+      continue;
+    }
+    if (BULLET.test(line)) {
+      const item = line.replace(BULLET, '').trim();
+      if (!item) continue;
+      if (last?.kind === 'list') last.items.push(item);
+      else blocks.push({ kind: 'list', items: [item] });
+      continue;
+    }
+    if (last?.kind === 'paragraph' && last.lines.length > 0) last.lines.push(line.trim());
+    else blocks.push({ kind: 'paragraph', lines: [line.trim()] });
+  }
+  return blocks.filter((b) => (b.kind === 'list' ? b.items.length > 0 : b.lines.length > 0));
 }
 
-/** Deadline in the gym's zone, e.g. "Nov 26, 2026, 11:59 PM EST". */
-function fmtDeadline(iso: string, timeZone: string | null | undefined): string {
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: timeZone ?? 'UTC',
-    timeZoneName: 'short',
-  }).format(new Date(iso));
+function PromotionDescription({ text }: { text: string }) {
+  const blocks = parseDescription(text);
+  if (blocks.length === 0) return null;
+  return (
+    <div className="mt-4 space-y-4 text-muted-foreground md:text-lg">
+      {blocks.map((block, i) =>
+        block.kind === 'list' ? (
+          <ul key={i} className="list-disc space-y-2 pl-5 marker:text-primary">
+            {block.items.map((item, j) => (
+              <li key={j} className="break-words pl-1 font-semibold text-foreground">
+                {item}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className="whitespace-pre-line break-words">
+            {block.lines.join('\n')}
+          </p>
+        ),
+      )}
+    </div>
+  );
 }
 
 export function PromotionOffer({
@@ -39,13 +84,17 @@ export function PromotionOffer({
       ? { regular: promo.regular_value_cents, saved: promo.savings_cents }
       : null;
 
+  // The graphic is served by this site's image route, and only while the
+  // promotion is live: the storage URL carries a tenant id and is never printed.
+  const imageSrc = toPromotionFact(promo)?.has_image ? promotionImagePath(promo.slug) : null;
+
   return (
     <div className="grid gap-10 md:grid-cols-2 md:items-start">
       <div>
-        {promo.image_url ? (
+        {imageSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- coach-supplied graphic in Storage
           <img
-            src={promo.image_url}
+            src={imageSrc}
             alt={promo.title}
             className="w-full rounded-lg border border-border object-cover"
           />
@@ -61,9 +110,7 @@ export function PromotionOffer({
           {promo.service_name ?? 'Private coaching'}
         </p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-5xl">{promo.title}</h1>
-        {promo.description ? (
-          <p className="mt-4 text-muted-foreground md:text-lg">{promo.description}</p>
-        ) : null}
+        {promo.description ? <PromotionDescription text={promo.description} /> : null}
 
         <div className="mt-8 rounded-lg border border-border bg-card p-6">
           <p className="text-4xl font-semibold">
