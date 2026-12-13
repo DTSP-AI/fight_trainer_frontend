@@ -20,6 +20,11 @@ export function absoluteUrl(path: string): string {
   return `${SITE_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/** The tagline is config: close it with a full stop when it has no end punctuation. */
+function sentence(text: string): string {
+  return /[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
+}
+
 /** Disciplines named on the home page. */
 export const SPORTS = ['BJJ', 'MMA', 'Muay Thai', 'Boxing'] as const;
 
@@ -82,7 +87,7 @@ export const APPROACH_STEPS = [
   },
   {
     title: 'You improve.',
-    body: 'Your plan adjusts as you progress, your history shows how far you’ve come, and your coach sees when you drift — so you stay on track instead of fading out.',
+    body: "Your plan adjusts as you progress, your history shows how far you've come, and your coach sees when you drift — so you stay on track instead of fading out.",
   },
 ] as const;
 
@@ -111,7 +116,7 @@ export const PAGES: Record<PageKey, PageContent> = {
     title: null,
     heading: BRAND.name,
     description:
-      `${BRAND.tagline} Private ${SPORTS.join(', ')} coaching with session ` +
+      `${sentence(BRAND.tagline)} Private ${SPORTS.join(', ')} coaching with session ` +
       'tracking, an adjusting training plan and AI breakdowns of real fights.',
     summary: BUSINESS.summary,
     nextAction: { label: 'See coaching packages and prices', path: '/pricing' },

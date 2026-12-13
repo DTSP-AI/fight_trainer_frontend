@@ -1,6 +1,7 @@
 import { BRAND } from '@/lib/brand';
 import type { PublicPromotion } from '@/lib/api/promotions';
 import { PromotionCheckout } from '@/app/promo/[slug]/promotion-checkout';
+import { fmtCents, fmtDeadline } from '@/lib/site-graph/format';
 
 /**
  * One promotion, as a buyer sees it: graphic, price, terms and the checkout
@@ -8,22 +9,7 @@ import { PromotionCheckout } from '@/app/promo/[slug]/promotion-checkout';
  * (whichever promotion is live now), so the two can never drift apart.
  */
 
-export function fmtCents(cents: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
-}
-
-/** Deadline in the gym's zone, e.g. "Nov 26, 2026, 11:59 PM EST". */
-function fmtDeadline(iso: string, timeZone: string | null | undefined): string {
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: timeZone ?? 'UTC',
-    timeZoneName: 'short',
-  }).format(new Date(iso));
-}
+export { fmtCents };
 
 /**
  * A coach-written description, split into blocks. Lines starting with "•" or

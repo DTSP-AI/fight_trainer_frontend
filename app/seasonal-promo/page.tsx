@@ -3,9 +3,13 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { NavBar } from '@/components/marketing/nav-bar';
 import { Footer } from '@/components/marketing/footer';
-import { PromotionOffer, fmtCents } from '@/components/marketing/promotion-offer';
+import { PromotionOffer } from '@/components/marketing/promotion-offer';
+import { JsonLd } from '@/components/common/json-ld';
 import { BRAND } from '@/lib/brand';
 import { getCurrentSeasonalPromotion } from '@/lib/api/promotions';
+import { promotionJsonLd } from '@/lib/site-graph/jsonld';
+import { toPromotionFact } from '@/lib/site-graph/live';
+import { promotionMetadata } from '@/lib/site-graph/metadata';
 
 /**
  * The seasonal landing page: one stable link that always shows the promotion
@@ -18,18 +22,16 @@ import { getCurrentSeasonalPromotion } from '@/lib/api/promotions';
  */
 
 export async function generateMetadata(): Promise<Metadata> {
-  const promo = await getCurrentSeasonalPromotion();
-  if (!promo) {
+  const fact = toPromotionFact(await getCurrentSeasonalPromotion());
+  if (!fact) {
     return {
       title: 'Seasonal Special',
       description: `Seasonal private coaching specials from ${BRAND.name}.`,
+      alternates: { canonical: '/seasonal-promo' },
     };
   }
-  return {
-    title: promo.title,
-    description: promo.description ?? `${promo.total_sessions} sessions for ${fmtCents(promo.total_price_cents)}`,
-    openGraph: promo.image_url ? { images: [{ url: promo.image_url }] } : undefined,
-  };
+  // Same offer as /promo/<slug>: that page is the canonical one.
+  return promotionMetadata(fact, fact.title);
 }
 
 export default async function SeasonalPromoPage({
@@ -39,9 +41,11 @@ export default async function SeasonalPromoPage({
 }) {
   const query = await searchParams;
   const promo = await getCurrentSeasonalPromotion();
+  const fact = toPromotionFact(promo);
 
   return (
     <>
+      {fact ? <JsonLd data={promotionJsonLd(fact)} /> : null}
       <NavBar />
       <main className="mx-auto max-w-5xl px-4 py-12 md:px-8 md:py-20">
         {promo ? (

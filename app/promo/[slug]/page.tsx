@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { NavBar } from '@/components/marketing/nav-bar';
 import { Footer } from '@/components/marketing/footer';
-import { PromotionOffer, fmtCents } from '@/components/marketing/promotion-offer';
+import { PromotionOffer } from '@/components/marketing/promotion-offer';
+import { JsonLd } from '@/components/common/json-ld';
 import { BRAND } from '@/lib/brand';
 import { getPublicPromotion } from '@/lib/api/promotions';
+import { promotionJsonLd } from '@/lib/site-graph/jsonld';
+import { toPromotionFact } from '@/lib/site-graph/live';
+import { promotionMetadata } from '@/lib/site-graph/metadata';
 
 /**
  * Public promotion page — anyone with the link can buy the package.
@@ -19,11 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug } = await params;
   const promo = await getPublicPromotion(slug);
   if (!promo) return { title: BRAND.name };
-  return {
-    title: promo.title,
-    description: promo.description ?? `${promo.total_sessions} sessions for ${fmtCents(promo.total_price_cents)}`,
-    openGraph: promo.image_url ? { images: [{ url: promo.image_url }] } : undefined,
-  };
+  return promotionMetadata(toPromotionFact(promo), promo.title);
 }
 
 export default async function PromotionPage({
@@ -37,9 +37,11 @@ export default async function PromotionPage({
   const query = await searchParams;
   const promo = await getPublicPromotion(slug);
   if (!promo) notFound();
+  const fact = toPromotionFact(promo);
 
   return (
     <>
+      {fact ? <JsonLd data={promotionJsonLd(fact)} /> : null}
       <NavBar />
       <main className="mx-auto max-w-5xl px-4 py-12 md:px-8 md:py-20">
         <PromotionOffer promo={promo} paid={query.paid === '1'} cancelled={query.cancelled === '1'} />

@@ -6,6 +6,7 @@ import { useReducedMotion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BRAND } from '@/lib/brand';
+import { SPORTS } from '@/lib/site-graph/content';
 
 /**
  * Marketing hero — single column, no image placeholder.
@@ -29,7 +30,7 @@ export function Hero() {
         <div className="mx-auto max-w-4xl px-4 py-20 text-center md:px-8 md:py-32 lg:py-40">
           <m.div className="flex flex-col items-center" {...fade}>
             <span className="mb-6 inline-flex w-fit items-center rounded-full border border-border bg-card/70 px-3 py-1 text-xs uppercase tracking-wider text-muted-foreground backdrop-blur">
-              Private coaching · BJJ · MMA · Muay Thai · Boxing
+              Private coaching · {SPORTS.join(' · ')}
             </span>
             <h1 className="text-4xl font-semibold leading-tight tracking-tight md:text-5xl lg:text-6xl">
               {BRAND.tagline}

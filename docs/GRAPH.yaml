@@ -3,10 +3,10 @@
 # Hand-written intent lives in CLAUDE.md frontmatter; this file records what is on disk.
 schema: contract-graph/1
 project: fight-trainer-frontend
-inputs_hash: 51133d2229fe625b614a7edec6d4f2bc0b4c47ced343ef20b6dcb545c6592a62
+inputs_hash: 586a710ac8333b16a83944c559a3117023479f045535815b362f26b72185f4be
 counts:
   contracts: 5
-  source_files: 192
+  source_files: 196
   modules: 6
   problems: 0
   advisories: 0
@@ -99,7 +99,7 @@ modules:
 - path: components
   languages:
   - typescript
-  files: 75
+  files: 76
   imports: []
   external:
   - '@/app'
@@ -136,7 +136,7 @@ modules:
 - path: lib
   languages:
   - typescript
-  files: 42
+  files: 45
   imports: []
   external:
   - '@/lib'
@@ -226,6 +226,7 @@ files:
 - path: components/common/breadcrumbs.tsx
 - path: components/common/empty-state.tsx
 - path: components/common/error-boundary.tsx
+- path: components/common/json-ld.tsx
 - path: components/common/loading-state.tsx
 - path: components/common/push-toggle.tsx
 - path: components/common/role-gate.tsx
@@ -383,6 +384,12 @@ files:
   imports:
   - lib/site-graph/image.ts
 - path: lib/site-graph/image.ts
+- path: lib/site-graph/jsonld.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/graph.ts
+  - lib/site-graph/live.ts
+  - lib/site-graph/metadata.ts
 - path: lib/site-graph/live.ts
   imports:
   - lib/site-graph/format.ts
@@ -397,6 +404,18 @@ files:
   imports:
   - lib/site-graph/content.ts
   - lib/site-graph/graph.ts
+- path: lib/site-graph/metadata.test.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/fixtures.ts
+  - lib/site-graph/jsonld.ts
+  - lib/site-graph/live.ts
+  - lib/site-graph/metadata.ts
+- path: lib/site-graph/metadata.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/graph.ts
+  - lib/site-graph/live.ts
 - path: lib/site-graph/respond.ts
 - path: lib/supabase/client.ts
 - path: lib/supabase/server.ts

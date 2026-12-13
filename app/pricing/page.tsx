@@ -4,8 +4,11 @@ import { Button } from '@/components/ui/button';
 import { NavBar } from '@/components/marketing/nav-bar';
 import { Footer } from '@/components/marketing/footer';
 import { PaymentMethods } from '@/components/marketing/payment-methods';
-import { BRAND } from '@/lib/brand';
+import { JsonLd } from '@/components/common/json-ld';
 import { SERVICE } from '@/lib/site-graph/content';
+import { pricingJsonLd } from '@/lib/site-graph/jsonld';
+import { toPackageFacts } from '@/lib/site-graph/live';
+import { pageMetadata } from '@/lib/site-graph/metadata';
 import {
   getPublicPaymentMethods,
   getPublicPricingPackages,
@@ -19,10 +22,7 @@ import {
   packagePerSessionLabel,
 } from '@/lib/payments';
 
-export const metadata: Metadata = {
-  title: 'Private Coaching Pricing',
-  description: `Private coaching tailored to your goals — packages with ${BRAND.name}.`,
-};
+export const metadata: Metadata = pageMetadata('pricing');
 
 const { included: INCLUDED, audience: WHO_ITS_FOR, policies: POLICIES } = SERVICE;
 
@@ -130,6 +130,7 @@ export default async function PricingPage() {
 
   return (
     <>
+      <JsonLd data={pricingJsonLd(toPackageFacts(packages))} />
       <NavBar />
       <main className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
         {/* Hero */}
