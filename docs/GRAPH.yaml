@@ -3,10 +3,10 @@
 # Hand-written intent lives in CLAUDE.md frontmatter; this file records what is on disk.
 schema: contract-graph/1
 project: fight-trainer-frontend
-inputs_hash: 586a710ac8333b16a83944c559a3117023479f045535815b362f26b72185f4be
+inputs_hash: 1b8bac5780beb38406bd88647ac4999b21d68bc5df363f3042db277b1cbee68c
 counts:
   contracts: 5
-  source_files: 196
+  source_files: 200
   modules: 6
   problems: 0
   advisories: 0
@@ -86,7 +86,7 @@ modules:
 - path: app
   languages:
   - typescript
-  files: 63
+  files: 65
   imports: []
   external:
   - '@/components'
@@ -136,7 +136,7 @@ modules:
 - path: lib
   languages:
   - typescript
-  files: 45
+  files: 47
   imports: []
   external:
   - '@/lib'
@@ -182,7 +182,9 @@ files:
 - path: app/promo/[slug]/image/route.ts
 - path: app/promo/[slug]/page.tsx
 - path: app/promo/[slug]/promotion-checkout.tsx
+- path: app/robots.ts
 - path: app/seasonal-promo/page.tsx
+- path: app/sitemap.ts
 - path: app/student/analyzer/[id]/page.tsx
 - path: app/student/analyzer/page.tsx
 - path: app/student/feed/page.tsx
@@ -368,6 +370,17 @@ files:
 - path: lib/payments.ts
 - path: lib/schedule-tones.ts
 - path: lib/site-graph/content.ts
+- path: lib/site-graph/discovery.test.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/discovery.ts
+  - lib/site-graph/fixtures.ts
+  - lib/site-graph/graph.ts
+  - lib/site-graph/live.ts
+- path: lib/site-graph/discovery.ts
+  imports:
+  - lib/site-graph/content.ts
+  - lib/site-graph/graph.ts
 - path: lib/site-graph/fixtures.ts
 - path: lib/site-graph/format.ts
 - path: lib/site-graph/graph.test.ts
