@@ -4,8 +4,9 @@
  */
 import type { Metadata } from 'next';
 import { BRAND } from '@/lib/brand';
+import { CARD_SIZE, promotionCardAlt } from './card';
 import { PAGES, SITE_ORIGIN, SITE_VISUAL, type PageKey } from './content';
-import { promotionImagePath, promotionMarkdownPath, promotionPath } from './graph';
+import { promotionCardPath, promotionMarkdownPath, promotionPath } from './graph';
 import type { PromotionFact } from './live';
 
 const SITE_IMAGE = {
@@ -81,9 +82,6 @@ export function promotionMetadata(fact: PromotionFact | null, title: string): Me
   if (!fact) return { title, robots: { index: false, follow: true } };
   const description = promotionDescription(fact);
   const path = promotionPath(fact.slug);
-  const image = fact.has_image
-    ? { url: promotionImagePath(fact.slug), alt: `Promotion graphic for “${fact.title}”` }
-    : SITE_IMAGE;
   return {
     title: fact.title,
     description,
@@ -91,6 +89,28 @@ export function promotionMetadata(fact: PromotionFact | null, title: string): Me
       canonical: path,
       types: { 'text/markdown': promotionMarkdownPath(fact.slug) },
     },
-    ...social(`${fact.title} · ${BRAND.name}`, description, path, image),
+    ...social(`${fact.title} · ${BRAND.name}`, description, path, promotionCard(fact)),
+  };
+}
+
+/** The link-preview card for a live promotion, sized for Open Graph. */
+function promotionCard(fact: PromotionFact) {
+  return { url: promotionCardPath(fact.slug), ...CARD_SIZE, alt: promotionCardAlt(fact) };
+}
+
+/**
+ * Home page metadata. While a promotion is live, the link preview (Open Graph
+ * and Twitter) advertises it, so pasting the site's address into a message
+ * shows the current special. The page's own title, description and canonical
+ * stay the home page's. `fact` is null when nothing is live or the backend
+ * could not be asked: the preview is then the site's own.
+ */
+export function homeMetadata(fact: PromotionFact | null): Metadata {
+  const base = pageMetadata('home');
+  if (!fact) return base;
+  const page = PAGES.home;
+  return {
+    ...base,
+    ...social(`${fact.title} · ${BRAND.name}`, promotionDescription(fact), page.path, promotionCard(fact)),
   };
 }

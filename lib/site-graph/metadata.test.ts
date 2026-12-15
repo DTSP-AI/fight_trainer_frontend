@@ -9,7 +9,7 @@ import {
   serializeJsonLd,
 } from './jsonld';
 import { toPackageFacts, toPromotionFact } from './live';
-import { pageMetadata, promotionMetadata, rootMetadata } from './metadata';
+import { homeMetadata, pageMetadata, promotionMetadata, rootMetadata } from './metadata';
 
 const fact = toPromotionFact(LIVE_PROMO);
 if (!fact) throw new Error('fixture must be live');
@@ -38,10 +38,37 @@ describe('page metadata', () => {
     expect(m.title).toBe('Winter Training Special');
     expect(m.alternates?.canonical).toBe('/promo/winter-special');
     expect(m.alternates?.types).toEqual({ 'text/markdown': '/agent/promo/winter-special.md' });
-    const og = m.openGraph as { images: { url: string }[] };
-    expect(og.images[0]?.url).toBe('/promo/winter-special/image');
+    const og = m.openGraph as { images: { url: string; width: number; height: number }[] };
+    expect(og.images[0]).toMatchObject({ url: '/promo/winter-special/card', width: 1200, height: 630 });
     expect(m.description).toContain('$560.00');
     expect(m.robots).toBeUndefined();
+  });
+
+  it('a live promotion without a graphic still previews its card', () => {
+    const plain = toPromotionFact({ ...LIVE_PROMO, image_url: null });
+    if (!plain) throw new Error('fixture must be live');
+    const og = promotionMetadata(plain, plain.title).openGraph as { images: { url: string }[] };
+    expect(og.images[0]?.url).toBe('/promo/winter-special/card');
+  });
+
+  it('the home link preview shows the live special', () => {
+    const m = homeMetadata(fact);
+    expect(m.alternates?.canonical).toBe('/');
+    expect(m.description).toBe(pageMetadata('home').description);
+    const og = m.openGraph as { title: string; description: string; url: string; images: { url: string; alt: string }[] };
+    expect(og.title).toContain('Winter Training Special');
+    expect(og.description).toContain('$560.00');
+    expect(og.url).toBe('/');
+    expect(og.images[0]?.url).toBe('/promo/winter-special/card');
+    expect(og.images[0]?.alt).toContain('$560');
+    const tw = m.twitter as { card: string; title: string; images: { url: string }[] };
+    expect(tw.card).toBe('summary_large_image');
+    expect(tw.title).toBe(og.title);
+    expect(tw.images[0]?.url).toBe('/promo/winter-special/card');
+  });
+
+  it('the home link preview falls back to the site preview when nothing is live', () => {
+    expect(homeMetadata(null)).toEqual(pageMetadata('home'));
   });
 
   it('a promotion that is not live is kept out of indexes and advertises nothing', () => {
