@@ -90,6 +90,16 @@ been paused or has ended.
   from `lib/brand.ts`.
 - A12: `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass, and the
   promotion page still renders its checkout form.
+- A13: `GET /promo/<slug>/card` answers a 1200x630 PNG link-preview card for the
+  live promotion (its graphic beside its title, price, saving and deadline, or the
+  terms alone when it has no graphic) and 404 when the promotion is not live. The
+  card is drawn per request from the backend's promotion row, so changing or
+  ending the promotion changes or removes the card with no code change.
+- A14: while a seasonal promotion is live, `/` carries Open Graph and Twitter
+  title, description and image for that promotion (the A13 card), so a pasted
+  link to the site shows the current special; with none live, or when the backend
+  cannot be asked, `/` falls back to the site preview. `/seasonal-promo` and a live
+  `/promo/<slug>` use the same card.
 
 ## Constraints
 

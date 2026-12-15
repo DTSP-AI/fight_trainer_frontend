@@ -103,6 +103,11 @@ export function promotionImagePath(slug: string): string {
   return `/promo/${slug}/image`;
 }
 
+/** The 1200x630 link-preview card drawn from the live promotion. */
+export function promotionCardPath(slug: string): string {
+  return `/promo/${slug}/card`;
+}
+
 function promotionSummary(p: PromotionFact): string {
   const length = p.session_minutes ? ` ${p.session_minutes}-minute` : '';
   const parts = [
